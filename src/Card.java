@@ -34,7 +34,13 @@ public class Card {
     public int getMissingHealth() { return H_missing; }
 
     public void setCurrentHealth(int newHealth) {
-        this.H_cur = newHealth;
+        if (newHealth <= 0) {
+            this.H_cur = 0; // 0'ın altına inemez
+        } else if (newHealth > this.H_base) {
+            this.H_cur = this.H_base; // H_base'i geçemez
+        } else {
+            this.H_cur = newHealth;
+        }
     }
 
     public void setCurrentAttack(int newAttack) {
@@ -97,5 +103,18 @@ public class Card {
         this.H_missing = 0;
         // 4. Kart "yeni" sayılır
         // (Game sınıfı bu metodu çağırdıktan sonra kartın timeId'sini güncellemeli ) !!!!!!!!!!!!!!!!!!!!!!
+    }
+
+    /**
+     * Kart öldüğünde (desteden ıskartaya geçerken) çağrılır.
+     * Canlandırma için H_missing değerini ayarlar.
+     */
+    public void onDeath() {
+        this.H_cur = 0; // Canı sıfırla
+        this.A_cur = this.A_base; // Geçici savaş hasarını sıfırla
+
+        // Canlandırma için gereken puanı ayarla
+        this.revival_progress = 0;
+        this.H_missing = this.H_base; // Artık H_base kadar puana ihtiyacı var [cite: 172]
     }
 }
