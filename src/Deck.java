@@ -33,6 +33,28 @@ public class Deck {
             // ... (currentCard, P1 şartlarını sağlıyor mu diye bak) ...
             // ... (Eğer sağlıyorsa, 'bestCard'dan daha "iyi" mi diye bak) ...
             // ... (Daha iyiyse: bestCard = currentCard) ...
+            boolean survives = currentCard.getCurrentHealth() > strangerAttack;
+            boolean kills = currentCard.getCurrentAttack() >= strangerHealth;
+
+            if (survives && kills) {
+                // Evet, uygun. Şimdi 'bestCard' ile kıyasla.
+                if (bestCard == null) {
+                    // Bulduğumuz ilk uygun kart, şimdilik en iyisi bu.
+                    bestCard = currentCard;
+                } else {// Kıyaslama: min Atk -> min Hp -> min timeId [cite: 120, 130]
+                    if (currentCard.getCurrentAttack() < bestCard.getCurrentAttack()) {
+                        bestCard = currentCard; // Daha düşük saldırı, bu daha iyi.
+                    } else if (currentCard.getCurrentAttack() == bestCard.getCurrentAttack()) {
+                        if (currentCard.getCurrentHealth() < bestCard.getCurrentHealth()) {
+                            bestCard = currentCard; // Saldırılar eşit, daha düşük can, bu daha iyi.
+                        } else if (currentCard.getCurrentHealth() == bestCard.getCurrentHealth()) {
+                            if (currentCard.getTimeId() < bestCard.getTimeId()) {
+                                bestCard = currentCard; // Her şey eşit, daha eski (düşük timeId), bu daha iyi.
+                            }
+                        }
+                    }
+                }
+            }
         }
         return bestCard;
     }
@@ -43,8 +65,28 @@ public class Deck {
     public Card findBestPriority2Card(int strangerAttack, int strangerHealth) {
         Card bestCard = null;
         for (Card currentCard : cards) {
-            // ... (currentCard, P2 şartlarını sağlıyor mu diye bak) ...
-            // ... (Eğer sağlıyorsa, 'bestCard'dan daha "iyi" mi diye bak) ...
+            // Kural kontrolü
+            boolean survives = currentCard.getCurrentHealth() > strangerAttack;
+            boolean notKills = currentCard.getCurrentAttack() <= strangerHealth;
+
+            if (survives && notKills) {
+                if (bestCard == null) {
+                    bestCard = currentCard;
+                } else {
+                    // Kıyaslama: max Atk -> min Hp -> min timeId [cite: 124, 130]
+                    if (currentCard.getCurrentAttack() > bestCard.getCurrentAttack()) {
+                        bestCard = currentCard; // Daha yüksek saldırı, bu daha iyi.
+                    } else if (currentCard.getCurrentAttack() == bestCard.getCurrentAttack()) {
+                        if (currentCard.getCurrentHealth() < bestCard.getCurrentHealth()) {
+                            bestCard = currentCard; // Saldırılar eşit, daha düşük can, bu daha iyi.
+                        } else if (currentCard.getCurrentHealth() == bestCard.getCurrentHealth()) {
+                            if (currentCard.getTimeId() < bestCard.getTimeId()) {
+                                bestCard = currentCard; // Her şey eşit, daha eski, bu daha iyi.
+                            }
+                        }
+                    }
+                }
+            }
         }
         return bestCard;
     }
@@ -57,6 +99,26 @@ public class Deck {
         for (Card currentCard : cards) {
             // ... (currentCard, P3 şartlarını sağlıyor mu diye bak) ...
             // ... (Eğer sağlıyorsa, 'bestCard'dan daha "iyi" mi diye bak) ...
+            boolean notSurvives = currentCard.getCurrentHealth() <= strangerAttack;
+
+            if (notSurvives) {
+                if (bestCard == null) {
+                    bestCard = currentCard;
+                } else {
+                    // Kıyaslama: max Atk -> min Hp -> min timeId [cite: 128, 130]
+                    if (currentCard.getCurrentAttack() > bestCard.getCurrentAttack()) {
+                        bestCard = currentCard; // Daha yüksek saldırı, bu daha iyi.
+                    } else if (currentCard.getCurrentAttack() == bestCard.getCurrentAttack()) {
+                        if (currentCard.getCurrentHealth() < bestCard.getCurrentHealth()) {
+                            bestCard = currentCard; // Saldırılar eşit, daha düşük can, bu daha iyi.
+                        } else if (currentCard.getCurrentHealth() == bestCard.getCurrentHealth()) {
+                            if (currentCard.getTimeId() < bestCard.getTimeId()) {
+                                bestCard = currentCard; // Her şey eşit, daha eski, bu daha iyi.
+                            }
+                        }
+                    }
+                }
+            }
         }
         return bestCard;
     }
@@ -69,6 +131,27 @@ public class Deck {
         for (Card currentCard : cards) {
             // ... (currentCard, steal şartlarını sağlıyor mu diye bak) ...
             // ... (Eğer sağlıyorsa, 'bestCard'dan daha "iyi" mi diye bak) ...
+            boolean attackAbove = currentCard.getCurrentAttack() > attackLimit;
+            boolean healthAbove = currentCard.getCurrentHealth() > healthLimit;
+
+            if (attackAbove && healthAbove) {
+                if (bestCard == null) {
+                    bestCard = currentCard;
+                } else {
+                    // Kıyaslama: min Atk -> min Hp -> min timeId [cite: 266-267]
+                    if (currentCard.getCurrentAttack() < bestCard.getCurrentAttack()) {
+                        bestCard = currentCard; // Daha düşük saldırı, bu daha iyi.
+                    } else if (currentCard.getCurrentAttack() == bestCard.getCurrentAttack()) {
+                        if (currentCard.getCurrentHealth() < bestCard.getCurrentHealth()) {
+                            bestCard = currentCard; // Saldırılar eşit, daha düşük can, bu daha iyi.
+                        } else if (currentCard.getCurrentHealth() == bestCard.getCurrentHealth()) {
+                            if (currentCard.getTimeId() < bestCard.getTimeId()) {
+                                bestCard = currentCard; // Her şey eşit, daha eski, bu daha iyi.
+                            }
+                        }
+                    }
+                }
+            }
         }
         return bestCard;
     }
@@ -78,21 +161,54 @@ public class Deck {
      */
     public Card findBestHealP1Card(int healPool) {
         Card bestCard = null;
+
         for (Card currentCard : cards) {
-            // ... (currentCard, tam canlanabiliyor mu diye bak) ...
-            // ... (Eğer evetse, H_missing'i 'bestCard'dan daha mı büyük?) ...
+            // Kural kontrolü
+            boolean canFullyRevive = currentCard.getMissingHealth() > 0 &&
+                    currentCard.getMissingHealth() <= healPool;
+
+            if (canFullyRevive) {
+                if (bestCard == null) {
+                    bestCard = currentCard;
+                } else {
+                    // Kıyaslama: max H_missing [cite: 178]
+                    if (currentCard.getMissingHealth() > bestCard.getMissingHealth()) {
+                        bestCard = currentCard; // Daha yüksek H_missing (daha "pahalı"), bu daha iyi.
+                    }
+                    // Not: Eşitlik bozma kuralı belirtilmemiş,
+                    // ilk bulduğumuzu (veya timeId'yi) kullanabiliriz.
+                    // Şimdilik kurala sadık kalıyoruz.
+                }
+            }
         }
         return bestCard;
     }
 
     /**
-     * Healing 3. Öncelik: (min H_missing, min timeId) [cite: 183]
+     * Healing 3. Öncelik: (min H_missing, min timeId)
+     * [cite_start]Kural: Kısmen canlanabilir (H_missing > 0) [cite: 183]
      */
     public Card findBestHealP3Card() {
         Card bestCard = null;
+
         for (Card currentCard : cards) {
-            // ... (currentCard, H_missing > 0 mı?) ...
-            // ... (Eğer evetse, 'bestCard'dan daha "iyi" mi?) ...
+            // Kural kontrolü
+            boolean needsHealing = currentCard.getMissingHealth() > 0;
+
+            if (needsHealing) {
+                if (bestCard == null) {
+                    bestCard = currentCard;
+                } else {
+                    // Kıyaslama: min H_missing -> min timeId [cite: 183]
+                    if (currentCard.getMissingHealth() < bestCard.getMissingHealth()) {
+                        bestCard = currentCard; // Daha düşük H_missing (daha "ucuz"), bu daha iyi.
+                    } else if (currentCard.getMissingHealth() == bestCard.getMissingHealth()) {
+                        if (currentCard.getTimeId() < bestCard.getTimeId()) {
+                            bestCard = currentCard;
+                        }
+                    }
+                }
+            }
         }
         return bestCard;
     }

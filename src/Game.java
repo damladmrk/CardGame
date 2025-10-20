@@ -139,10 +139,15 @@ public class Game {
             }
 
             // ... (healPool'u azalt) ...
+            int healCost = cardToRevive.getMissingHealth();
+            healPool -= healCost;
             // ... (kartı discardPile'dan çıkar, theDeck'e ekle) ...
             // ... (cardToRevive.onFullRevival() çağır) ...
+            cardToRevive.fullRevival();
             // ... (kartın timeId'sini güncelle: cardToRevive.setTimeId(this.timeCounter++))[cite: 101]...
-
+            discardPile.removeCard(cardToRevive);
+            theDeck.addCard(cardToRevive);
+            cardToRevive.setTimeId(this.timeCounter++);
             fullyRevivedCount++;
         }
 
@@ -152,7 +157,10 @@ public class Game {
 
             if (cardToPartialRevive != null) {
                 // ... (cardToPartialRevive.onPartialRevival(healPool) çağır) ...
+                cardToPartialRevive.partialRevival(healPool);
+                cardToPartialRevive.setTimeId(this.timeCounter++); // emin miyiz!!!!!!!!!!
                 // ... (kartın timeId'sini güncelle: cardToPartialRevive.setTimeId(this.timeCounter++))[cite: 193]...
+                healPool = 0;
             }
         }
 
