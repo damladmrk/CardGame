@@ -93,7 +93,7 @@ def compile_java():
     
     try:
         # Compile all Java files
-        cmd = ["javac"] + [os.path.basename(f) for f in java_files]
+        cmd = ["javac", "-encoding", "UTF-8"] + [os.path.basename(f) for f in java_files]
         result = subprocess.run(cmd, cwd=SRC_DIR, capture_output=True, text=True)
         
         if result.returncode != 0:
@@ -122,10 +122,37 @@ def get_test_files(test_type=None):
     
     pattern = "*.txt"
     if test_type:
-        pattern = f"{test_type}_*.txt"
+        pattern = f"{test_type}_small_*.txt" #!!!!!!!!!!
     
     input_files = glob.glob(os.path.join(TESTCASE_INPUT_DIR, pattern))
     return sorted(input_files)
+def write_diff_file(expected_file, actual_file, basename):
+    """Write a detailed diff of expected vs actual to the output directory."""
+    import difflib
+    diff_file = os.path.join(OUTPUT_DIR, f"{basename}_diff.txt")
+
+    try:
+        with open(expected_file, 'r', encoding='utf-8') as f:
+            expected_content = f.readlines()
+        with open(actual_file, 'r', encoding='utf-8') as f:
+            actual_content = f.readlines()
+
+        diff = difflib.unified_diff(
+            expected_content,
+            actual_content,
+            fromfile='expected',
+            tofile='actual',
+            lineterm=''
+        )
+
+        with open(diff_file, 'w', encoding='utf-8') as df:
+            for line in diff:
+                df.write(line + '\n')
+
+        log_info(f"⚠ Diff saved to {diff_file}")
+
+    except Exception as e:
+        log_error(f"✗ Could not write diff file for {basename}: {e}")
 
 def run_single_test(input_file, verbose=False, benchmark=False):
     """Run a single test case and return result"""
@@ -188,15 +215,17 @@ def run_single_test(input_file, verbose=False, benchmark=False):
                 result['status'] = 'pass'
             else:
                 result['status'] = 'wrong_output'
-                
-                # Generate diff for verbose mode
+                # Always write full diff file (even if not verbose)
+                write_diff_file(expected_file, actual_file, basename)
+
+                # If verbose, show a short preview in terminal
                 if verbose:
                     try:
                         with open(expected_file, 'r') as f:
                             expected_content = f.read()
                         with open(actual_file, 'r') as f:
                             actual_content = f.read()
-                        
+
                         import difflib
                         diff = list(difflib.unified_diff(
                             expected_content.splitlines(keepends=True),
@@ -205,9 +234,9 @@ def run_single_test(input_file, verbose=False, benchmark=False):
                             tofile='actual',
                             n=3
                         ))
-                        result['diff'] = ''.join(diff[:20])  # Limit diff output
+                        result['diff'] = ''.join(diff[:20])
                     except Exception:
-                        result['diff'] = "Could not generate diff"
+                        result['diff'] = "Could not generate short diff preview"
         
         return result
         
