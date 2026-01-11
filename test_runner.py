@@ -122,7 +122,7 @@ def get_test_files(test_type=None):
     
     pattern = "*.txt"
     if test_type:
-        pattern = f"{test_type}_small_*.txt" #!!!!!!!!!!
+        pattern = f"{test_type}_*.txt"
     
     input_files = glob.glob(os.path.join(TESTCASE_INPUT_DIR, pattern))
     return sorted(input_files)

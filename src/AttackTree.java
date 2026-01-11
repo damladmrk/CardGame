@@ -1,16 +1,33 @@
+/**
+ * Represents the root structure of the game’s attack-based AVL tree.
+ * Each AttackNode corresponds to an attack value and contains
+ * a HealthTree that manages all cards sharing that attack.
+ *
+ * The tree maintains balance automatically and supports:
+ *     Insertion and removal of cards by attack value
+ *     Efficient lookups based on priority rules
+ *     Tracking of maximum health across subtrees
+ */
 public class AttackTree {
 
-    public AttackNode rootAttackNode;
+    public AttackNode rootAttackNode; // Root node of the Attack Tree.
 
-    public static class SelectedCard {
+    // ===================== Helper Struct =====================
+
+    /**
+     * Represents the result of a priority-based card selection.
+     * Stores both the selected card and its priority level.
+     */
+    public static class CardPriority {
         public Card card = null;
         public int priority = 0;
 
-        public SelectedCard(Card card,int priority){
+        public CardPriority(Card card, int priority){
             this.card = card;
             this.priority = priority;
         }
 
+        // ----------- Getters and Setters ------------
         public Card getCard() {
             return card;
         }
@@ -28,465 +45,370 @@ public class AttackTree {
         }
     }
 
-    private int getHeight(AttackNode n) {
-        if (n == null) {
+    /** @return the height of the given node (0 if null) */
+    private int getHeight(AttackNode ode) {
+        if (ode == null) {
             return (0);
         }
-        return n.height;
+        return ode.height;
     }
 
-    private void updateHeight(AttackNode n) {
-        if (n != null) {
-            int lHeight = getHeight(n.leftAttackNode);
-            int rHeight = getHeight(n.rightAttackNode);
-            n.height = 1 + Math.max(lHeight, rHeight);
-        }
+    // ===================== AVL Utilities =====================
+
+    /** Updates the height of a given node based on its children. */
+    private void updateHeight(AttackNode node) {
+        if (node == null) return;
+        int leftH  = (node.leftNode  == null) ? 0 : node.leftNode.height;
+        int rightH = (node.rightNode == null) ? 0 : node.rightNode.height;
+        node.height = Math.max(leftH, rightH) + 1;
     }
 
-
-    //avş yapmak için iki dal arasındaki yükseklik farkını döndürüyor.
-    private int getBalanceFactor(AttackNode n) {
-        if (n == null)
-            return 0;
-        return getHeight(n.leftAttackNode) - getHeight(n.rightAttackNode);
+    /** Recomputes the maximum health for the given node and its subtrees. */
+    private void findMaxHealth(AttackNode n) {
+        if (n == null) return;
+        int leftMax = (n.leftNode != null) ? n.leftNode.maxHealth : 0;
+        int rightMax = (n.rightNode != null) ? n.rightNode.maxHealth : 0;
+        int selfMax = (n.healthTree != null) ? n.healthTree.getMaxHealth() : 0;
+        n.maxHealth = Math.max(selfMax, Math.max(leftMax, rightMax));
     }
 
-    private void recomputeMaxHealth(AttackNode n) {
-        if (n == null) {
-            return;
-        }
-
-        int leftMax = 0;
-        int rightMax = 0;
-        int selfMax = 0;
-
-        if (n.leftAttackNode != null) {
-            leftMax = n.leftAttackNode.maxHealth;
-        }
-
-        if (n.rightAttackNode != null) {
-            rightMax = n.rightAttackNode.maxHealth;
-        }
-
-        if (n.healthTree != null) {
-            selfMax = n.healthTree.getMaxHealth();
-        }
-
-        n.maxHealth = selfMax;
-        if (leftMax > n.maxHealth) {
-            n.maxHealth = leftMax;
-        }
-        if (rightMax > n.maxHealth) {
-            n.maxHealth = rightMax;
-        }
-    }
-
-
+    /** Performs a right rotation around the given node in AVL Tree. */
     private AttackNode rotateRight(AttackNode y) {
-        AttackNode x  = y.leftAttackNode;
-        AttackNode T2 = (x != null) ? x.rightAttackNode : null;
-
-        x.rightAttackNode = y;
-        y.leftAttackNode  = T2;
-
+        AttackNode x  = y.leftNode;
+        AttackNode copy = (x != null) ? x.rightNode : null;
+        x.rightNode = y;
+        y.leftNode = copy;
         updateHeight(y);
         updateHeight(x);
-        recomputeMaxHealth(y);
-        recomputeMaxHealth(x);
+        findMaxHealth(y);
+        findMaxHealth(x);
         return x;
     }
 
+    /** Performs a left rotation around the given node in AVL Tree. */
     private AttackNode rotateLeft(AttackNode x) {
-        AttackNode y  = x.rightAttackNode;
-        AttackNode T2 = (y != null) ? y.leftAttackNode : null;
-
-        y.leftAttackNode = x;
-        x.rightAttackNode = T2;
-
+        AttackNode y  = x.rightNode;
+        AttackNode copy = (y != null) ? y.leftNode : null;
+        y.leftNode = x;
+        x.rightNode = copy;
         updateHeight(x);
         updateHeight(y);
-        recomputeMaxHealth(x);
-        recomputeMaxHealth(y);
+        findMaxHealth(x);
+        findMaxHealth(y);
         return y;
     }
 
+    /**
+     * Computes the balance factor (left height - right height).
+     * Used for AVL balancing decisions.
+     */
+    private int getBalanceFactor(AttackNode n) {
+        if (n == null)
+            return 0;
+        return getHeight(n.leftNode) - getHeight(n.rightNode);
+    }
+
+    /**
+     * Restores AVL balance to the given node by applying
+     * appropriate rotations if necessary.
+     */
     private AttackNode balanceNode(AttackNode node) {
         if (node == null) return null;
+        int bf = getBalanceFactor(node);
 
-        int balance = getBalanceFactor(node);
-
-        if (balance > 1 && getBalanceFactor(node.leftAttackNode) >= 0)
-            return rotateRight(node);
-
-        if (balance > 1 && getBalanceFactor(node.leftAttackNode) < 0) {
-            node.leftAttackNode = rotateLeft(node.leftAttackNode);
-            return rotateRight(node);
-        }
-
-        if (balance < -1 && getBalanceFactor(node.rightAttackNode) <= 0)
-            return rotateLeft(node);
-
-        if (balance < -1 && getBalanceFactor(node.rightAttackNode) > 0) {
-            node.rightAttackNode = rotateRight(node.rightAttackNode);
-            return rotateLeft(node);
-        }
-
-        return node;
-    }
-
-    // > key olan EN KÜÇÜK attack node (in-order successor anchor)
-    public AttackNode successorAttack(int key) {
-        AttackNode curr = rootAttackNode, succ = null;
-        while (curr != null) {
-            if (key < curr.attackKey) {   // daha büyük attack
-                succ = curr;              // aday
-                curr = curr.leftAttackNode;
-            } else {
-                curr = curr.rightAttackNode;
+        // Left-heavy subtree
+        if (bf > 1) {
+            int leftBF = getBalanceFactor(node.leftNode);
+            if (leftBF < 0) {                // Left-Right case
+                node.leftNode = rotateLeft(node.leftNode);
             }
+            return rotateRight(node);        // Left-Left or after LR rotation
         }
-        return succ;
+
+        // Right-heavy subtree
+        if (bf < -1) {
+            int rightBF = getBalanceFactor(node.rightNode);
+            if (rightBF > 0) {               // Right-Left case
+                node.rightNode = rotateRight(node.rightNode);
+            }
+            return rotateLeft(node);         // Right-Right or after RL rotation
+        }
+        return node; // already balanced
     }
 
-    public AttackNode insertAttackNode(AttackNode node, int attackKey, Card card) {
-        if (node == null) {
-            AttackNode nn = new AttackNode(attackKey);
-            // ilk kartı healthTree’ye ekle
-            nn.healthTree.insertHealthNode(card);
-            nn.height = 1;
-            nn.maxHealth = card.healthCurrentValue;
-            return nn;
-        }
+    // ------------ Tree Operations ---------------
 
-        if (attackKey < node.attackKey) {
-            node.leftAttackNode = insertAttackNode(node.leftAttackNode, attackKey, card);
-        } else if (attackKey > node.attackKey) {
-            node.rightAttackNode = insertAttackNode(node.rightAttackNode, attackKey, card);
+    /**
+     * Inserts a new card into the tree under its attack key.
+     * Creates a new AttackNode if necessary, or inserts into an existing HealthTree.
+     *
+     * @param node current AttackNode in recursion
+     * @param attackKey attack value of the card
+     * @param card the card to insert
+     * @return updated subtree root
+     */
+    public AttackNode insertAttackNode(AttackNode node, int attackKey, Card card) {
+        // Empty spot → create new AttackNode
+        if (node == null) {
+            AttackNode fresh = new AttackNode(attackKey);
+            fresh.healthTree.insertHealthNode(card);
+            fresh.maxHealth = card.healthCurrentValue;
+            return fresh;
+        }
+        // Recursive descent
+        if (attackKey != node.attackKey) {
+            if (attackKey < node.attackKey)
+                node.leftNode = insertAttackNode(node.leftNode, attackKey, card);
+            else
+                node.rightNode = insertAttackNode(node.rightNode, attackKey, card);
         } else {
-            // aynı attackKey → bu node’un HealthTree’sine ekle (FIFO korunur)
+            // Existing key → insert into HealthTree
             node.healthTree.insertHealthNode(card);
         }
-
-        // meta + dengeleme
+        // Recalculate and balance
         updateHeight(node);
-        recomputeMaxHealth(node);
+        findMaxHealth(node);
         return balanceNode(node);
     }
 
+    /**
+     * Removes a card from the tree. If its AttackNode becomes empty,
+     * removes the node entirely while maintaining AVL balance.
+     * @param node current AttackNode in recursion
+     * @param attackKey attack value of the card
+     * @param card the card to remove
+     * @return updated subtree root
+     */
     public AttackNode removeAttackNode(AttackNode node, int attackKey, Card card) {
         if (node == null) return null;
-
+        // Navigate by attackKey
         if (attackKey < node.attackKey) {
-            node.leftAttackNode = removeAttackNode(node.leftAttackNode, attackKey, card);
+            node.leftNode = removeAttackNode(node.leftNode, attackKey, card);
         } else if (attackKey > node.attackKey) {
-            node.rightAttackNode = removeAttackNode(node.rightAttackNode, attackKey, card);
+            node.rightNode = removeAttackNode(node.rightNode, attackKey, card);
         } else {
-            // bu node: yalnızca verilen kartı kendi healthTree’sinden kaldır
+            // Key match → remove from HealthTree
             node.healthTree.removeHealthNode(card);
 
-            // eğer bu attackKey altında hiç kart kalmadıysa node’u kaldır
+            // If node has no cards left, remove the node
             if (node.healthTree.isEmpty()) {
-                if (node.leftAttackNode == null)  return node.rightAttackNode;
-                if (node.rightAttackNode == null) return node.leftAttackNode;
+                if (node.leftNode == null)  return node.rightNode;
+                if (node.rightNode == null) return node.leftNode;
 
-                // 2 çocuk → successor ile değiştir
-                AttackNode succ = findMinAttackNode(node.rightAttackNode);
+                // Two children → find inorder successor
+                AttackNode succ = leftestAttackNode(node.rightNode);
                 node.attackKey  = succ.attackKey;
                 node.healthTree = succ.healthTree;
-                node.rightAttackNode = deleteMinAttackNode(node.rightAttackNode);
+                node.rightNode  = delLeftestAttackNode(node.rightNode);
             }
         }
 
-        // meta + dengeleme
+        // Update and balance on the way back
         updateHeight(node);
-        recomputeMaxHealth(node);
+        findMaxHealth(node);
         return balanceNode(node);
     }
 
-    private AttackNode findMinAttackNode(AttackNode n) {
-        while (n.leftAttackNode != null) n = n.leftAttackNode;
+    /** @return the minimum AttackNode (leftmost) in a subtree */
+    private AttackNode leftestAttackNode(AttackNode n) {
+        while (n.leftNode != null) {
+            n = n.leftNode;
+        }
         return n;
     }
 
-    private AttackNode deleteMinAttackNode(AttackNode n) {
-        if (n.leftAttackNode == null) return n.rightAttackNode;
-        n.leftAttackNode = deleteMinAttackNode(n.leftAttackNode);
+    /** Deletes the minimum AttackNode (leftmost) in a subtree and returns new subtree root */
+    private AttackNode delLeftestAttackNode(AttackNode n) {
+        if (n.leftNode == null) return n.rightNode;
+        n.leftNode = delLeftestAttackNode(n.leftNode);
         updateHeight(n);
-        recomputeMaxHealth(n);
+        findMaxHealth(n);
         return balanceNode(n);
     }
 
-    // ===================================
-    // ======= Seçim yardımcıları =========
-    // ===================================
-    // >= key olan ilk attack node (lower bound)
-    public AttackNode lowerBoundAttack(int key) {
-        AttackNode curr = rootAttackNode, ans = null;
-        while (curr != null) {
-            if (curr.attackKey >= key) { ans = curr; curr = curr.leftAttackNode; }
-            else curr = curr.rightAttackNode;
+    /** @return the smallest AttackNode whose key is greater than the given key */
+    public AttackNode smallestOfGraterAttack(int key) {
+        AttackNode current = rootAttackNode;
+        AttackNode successor = null;
+
+        while (current != null) {
+            if (key < current.attackKey) {
+                successor = current;
+                current = current.leftNode;
+            } else {
+                current = current.rightNode;
+            }
         }
-        return ans;
+        return successor;
     }
 
-    // < key olan EN BÜYÜK attack node (predecessor anchor)
+    // ---------- Search Helpers ------------
+
+    /** @return the first AttackNode with key ≥ given key */
+    public AttackNode findLowerBoundAttack(int key) {
+        AttackNode current = rootAttackNode;
+        AttackNode res = null;
+        while (current != null) {
+            if (current.attackKey >= key) {
+                res = current; current = current.leftNode;
+            }
+            else current = current.rightNode;
+        }
+        return res;
+    }
+
+    /** @return the largest AttackNode with key < given key */
     public AttackNode predecessorAttack(int key) {
-        AttackNode curr = rootAttackNode, pred = null;
-        while (curr != null) {
-            if (curr.attackKey < key) { pred = curr; curr = curr.rightAttackNode; }
-            else curr = curr.leftAttackNode;
-        }
-        return pred;
-    }
+        AttackNode node = rootAttackNode;
+        AttackNode prev = null;
 
-    // Verilen node’un in-order predecessor’ı
-    private AttackNode predecessorOf(AttackNode node) {
-        if (node == null) return null;
-        return predecessorAttack(node.attackKey);
-    }
-
-    // En büyük attack node (sağ uç)
-    private AttackNode maximumAttackNode() {
-        AttackNode n = rootAttackNode;
-        if (n == null) return null;
-        while (n.rightAttackNode != null) n = n.rightAttackNode;
-        return n;
-    }
-
-    // HealthTree içinden: en küçük health node (parametreli)
-    private HealthNode minHealthNode(HealthNode node) {
-        if (node == null) return null;
-        while (node.leftHealthNode != null) node = node.leftHealthNode;
-        return node;
-    }
-
-    // ===================================
-    // ======= Priority tarayıcıları =====
-    // ===================================
-
-    // P1: Acur >= Hstr && Hcur > Astr  → minimal Acur (lower_bound + sırayla dene)
-    // P1: Acur >= Hstr && Hcur > Astr  → minimal Acur (lower_bound + sırayla dene)
-    private SelectedCard tryPriority1(int Astr, int Hstr) {
-        AttackNode node = lowerBoundAttack(Hstr); // Acur ≥ Hstr, en küçükten başla
         while (node != null) {
-            if (node.maxHealth > Astr) { // bu alt ağaçta yaşayabilen var
-                HealthNode h = node.healthTree.findSufficientAndMinHealthNode(
-                        node.healthTree.rootHealthNode, Astr + 1); // min H ≥ Astr+1
+            if (key <= node.attackKey) {
+                node = node.leftNode;          // move left, smaller keys
+            } else {
+                prev = node;                   // potential predecessor
+                node = node.rightNode;         // try to find closer one
+            }
+        }
+        return prev;
+    }
+
+    // ------------- Priority Selections ---------------
+
+    /**
+     * Priority 1:
+     * Selects the minimal A_cur ≥ H_str such that H_cur > A_str.
+     */
+     private CardPriority findPriority1(int Astr, int Hstr) {
+        AttackNode node = findLowerBoundAttack(Hstr);
+        while (node != null) {
+            if (node.maxHealth > Astr) {
+                HealthNode h = node.healthTree.findCapbleMinHealthNode(
+                        node.healthTree.rootHealthNode, Astr + 1);
                 if (h != null && !h.cardList.isEmpty()) {
-                    Card c = h.cardList.peekFirst(); // FIFO (tie-break), priority 1 değişmez
-                    return new SelectedCard(c, 1);
+                    Card c = h.cardList.peekFirst();
+                    return new CardPriority(c, 1);
                 }
             }
-            node = successorAttack(node.attackKey); // daha büyük Acur (hala minimal arıyoruz)
+            node = smallestOfGraterAttack(node.attackKey);
         }
         return null;
     }
 
-
-
-
-    // P2: Acur < Hstr && Hcur > Astr → maksimal Acur (predecessor zinciri)
-    private SelectedCard tryPriority2(int Astr, int Hstr) {
-        AttackNode node = predecessorAttack(Hstr); // Acur < Hstr, en büyükten başla
+    /**
+     * Priority 2:
+     * Selects the maximal A_cur < H_str such that H_cur > A_str.
+     */
+    private CardPriority findPriority2(int Astr, int Hstr) {
+        AttackNode node = predecessorAttack(Hstr);
         while (node != null) {
-            if (node.maxHealth > Astr) { // bu alt ağaçta yaşayabilen var
-                HealthNode h = node.healthTree.findSufficientAndMinHealthNode(
-                        node.healthTree.rootHealthNode, Astr + 1); // min H ≥ Astr+1
+            if (node.maxHealth > Astr) {
+                HealthNode h = node.healthTree.findCapbleMinHealthNode(
+                        node.healthTree.rootHealthNode, Astr + 1);
                 if (h != null && !h.cardList.isEmpty()) {
-                    Card c = h.cardList.peekFirst(); // FIFO, priority 2 kalır
-                    return new SelectedCard(c, 2);
+                    Card c = h.cardList.peekFirst();
+                    return new CardPriority(c, 2);
                 }
             }
-            // daha küçük Acur tarafına in (hala maksimumu arıyoruz)
             node = predecessorAttack(node.attackKey);
         }
         return null;
     }
 
+    /**
+     * Priority 3:
+     * Selects the minimal A_cur ≥ H_str such that H_cur ≤ A_str (will die).
+     */
+    private CardPriority findPriority3(int Astr, int Hstr) {
+        AttackNode node = findLowerBoundAttack(Hstr);
 
-
-    private SelectedCard tryPriority3(int Astr, int Hstr) {
-        AttackNode node = lowerBoundAttack(Hstr); // Acur ≥ Hstr, en küçükten başla
         while (node != null) {
-            // Bu attack node’da ölecek bir kart var mı? (min H ≤ Astr)
-            HealthNode hmin = minHealthNode(node.healthTree.rootHealthNode);
-            if (hmin != null && !hmin.cardList.isEmpty() && hmin.healthKey <= Astr) {
-                Card c = hmin.cardList.peekFirst(); // min Hcur düğümünden FIFO
-                return new SelectedCard(c, 3);
+            HealthNode current = node.healthTree.rootHealthNode;
+            if (current != null) {
+                while (current.leftNode != null) {
+                    current = current.leftNode;
+                }
+                if (!current.cardList.isEmpty() && current.healthKey <= Astr) {
+                    Card c = current.cardList.peekFirst();
+                    return new CardPriority(c, 3);
+                }
             }
-            node = successorAttack(node.attackKey); // sıradaki daha büyük Acur (min Acur şartı için)
+            node = smallestOfGraterAttack(node.attackKey);
         }
         return null;
     }
 
-    // AttackTree.java içine
-
-    // Sağdan (en büyük attack) başlayıp ilk uygun P4 adayı döndürür
-    private SelectedCard tryPriority4(int strangerAttack, int strangerHealth) {
-        AttackNode node = rootAttackNode;
-        AttackNode bestAttackNode = null;
-
-        // 1) En büyük attack'lı DOLU düğümü bul (sağa doğru olabildiğince git)
-        while (node != null) {
-            if (node.healthTree != null && !node.healthTree.isEmpty()) {
-                // Bu düğüm dolu. Sağda daha büyük varsa önce onu dene.
-                if (node.rightAttackNode != null) {
-                    node = node.rightAttackNode;
-                } else {
-                    bestAttackNode = node;
-                    break;
-                }
+    /**
+     * Priority 4:
+     * Selects a card that neither kills nor survives the opponent.
+     * Starts from the highest attack value and scans downward.
+     */
+    private CardPriority findPriority4(int Astr, int Hstr) {
+        AttackNode bestAttack = null;
+        AttackNode current = rootAttackNode;
+        while (current != null) {
+            if (current.healthTree != null && !current.healthTree.isEmpty()) {
+                bestAttack = current;
+                current = current.rightNode;
             } else {
-                // Boşsa daha büyük olabilecek sağa git
-                node = node.rightAttackNode;
+                current = current.rightNode;
             }
         }
+        if (bestAttack == null) return null;
+        AttackNode iter = bestAttack;
+        while (iter != null) {
+            if (iter.healthTree != null && !iter.healthTree.isEmpty()) {
+                // minHealthNode inline
+                HealthNode minH = iter.healthTree.rootHealthNode;
+                while (minH != null && minH.leftNode != null) {
+                    minH = minH.leftNode;
+                }
 
-        // Sağ uç boşsa, genel sağdan-sola tarama yap (AVL rotasyonları sonrası güvenli tarama)
-        if (bestAttackNode == null) {
-            bestAttackNode = findRightmostNonEmpty(rootAttackNode);
-            if (bestAttackNode == null) return null;
-        }
-
-        // 2) Sağdan sola; her düğüm için min health node'u kontrol et
-        AttackNode cursor = bestAttackNode;
-        while (cursor != null) {
-            if (cursor.healthTree != null && !cursor.healthTree.isEmpty()) {
-                // Bu attack için en küçük H_cur
-                HealthNode hmin = cursor.healthTree.findMinHealthNode(cursor.healthTree.rootHealthNode);
-                if (hmin != null && !hmin.cardList.isEmpty()) {
-                    // FIFO: listenin başı en önce girendir
-                    Card candidate = hmin.cardList.peekFirst();
-
-                    // P4 koşulları: öldürmez ve yaşamaz
+                if (minH != null && !minH.cardList.isEmpty()) {
+                    Card candidate = minH.cardList.peekFirst();
                     int Acur = candidate.attackCurrentValue;
                     int Hcur = candidate.healthCurrentValue;
 
-                    boolean doesNotKill = (Acur < strangerHealth);            // "öldürmez"
-                    boolean doesNotSurvive = (Hcur - strangerAttack) <= 0;    // "yaşamaz"
+                    boolean doesNotKill = (Acur < Hstr);
+                    boolean doesNotSurvive = (Hcur - Astr) <= 0;
 
                     if (doesNotKill && doesNotSurvive) {
-                        return new SelectedCard(candidate, 4);
+                        return new CardPriority(candidate, 4);
                     }
                 }
             }
-            // Bu attack seviyesinde uygun yoksa, bir küçük attack'a in
-            cursor = findPredecessorAttackNode(cursor.attackKey);
+            AttackNode next = null;
+            AttackNode n = rootAttackNode;
+            while (n != null) {
+                if (n.attackKey < iter.attackKey) {
+                    next = n;
+                    n = n.rightNode;
+                } else {
+                    n = n.leftNode;
+                }
+            }
+            iter = next;
         }
-
-        // Hiç uygun P4 yoksa null
         return null;
     }
 
-    // Sağdan en dolu düğüm (yoksa null)
-    private AttackNode findRightmostNonEmpty(AttackNode node) {
-        AttackNode res = null;
-        AttackNode cur = node;
-        while (cur != null) {
-            if (cur.healthTree != null && !cur.healthTree.isEmpty()) {
-                res = cur;                   // en sağdaki dolu node'u akılda tut
-                cur = cur.rightAttackNode;   // daha sağ var mı bak
-            } else {
-                // boşsa daha sağda dolu olabilir
-                cur = cur.rightAttackNode;
+    /**
+     * Finds the best possible card according to the four priority rules.
+     * Returns a {SelectedCard} with the chosen card and priority.
+     */
+    public CardPriority findBestCard(int strangerAttack, int strangerHealth) {
+        CardPriority[] candidates = {
+                findPriority1(strangerAttack, strangerHealth),
+                findPriority2(strangerAttack, strangerHealth),
+                findPriority3(strangerAttack, strangerHealth),
+                findPriority4(strangerAttack, strangerHealth)
+        };
+
+        for (CardPriority candidate : candidates) {
+            if (candidate != null) {
+                return candidate;
             }
         }
-        return res;
+        return new CardPriority(null, 0);
     }
-
-    // In-order predecessor (attackKey olarak kendinden küçük en büyük)
-    private AttackNode findPredecessorAttackNode(int key) {
-        AttackNode cur = rootAttackNode;
-        AttackNode pred = null;
-        while (cur != null) {
-            if (key <= cur.attackKey) {
-                cur = cur.leftAttackNode;
-            } else {
-                pred = cur;
-                cur = cur.rightAttackNode;
-            }
-        }
-        return pred;
-    }
-
-// HealthTree içinde minimum health düğümü (yoksa null)
-// (HealthTree'de zaten var ama güvenlik için burada da basit sarmalayıcı)
-
-    // ===================================
-    // ========== KAMU API ================
-    // ===================================
-
-    public SelectedCard findBestCard(int strangerAttack, int strangerHealth) {
-        SelectedCard s;
-
-        s = tryPriority1(strangerAttack, strangerHealth);
-        if (s != null) return s;
-
-        s = tryPriority2(strangerAttack, strangerHealth);
-        if (s != null) return s;
-
-        s = tryPriority3(strangerAttack, strangerHealth);
-        if (s != null) return s;
-
-        s = tryPriority4(strangerAttack,strangerHealth);
-        if (s != null) return s;
-
-        return new SelectedCard(null, 0);
-    }
-
-
-    // İsteğe bağlı: toplam kart sayısı (debug/istatistik)
-    public int deckCount() { return deckCountRec(rootAttackNode); }
-    private int deckCountRec(AttackNode node) {
-        if (node == null) return 0;
-        int left  = deckCountRec(node.leftAttackNode);
-        int right = deckCountRec(node.rightAttackNode);
-        return left + right + countHealthTree(node.healthTree.rootHealthNode);
-    }
-    private int countHealthTree(HealthNode n) {
-        if (n == null) return 0;
-        return countHealthTree(n.leftHealthNode) + n.cardList.size() + countHealthTree(n.rightHealthNode);
-    }
-
-    // AttackTree.java içine ekle
-
-    // Tüm ağaç: her AttackNode altındaki tüm HealthNode'ları "attack , health : [queue]" formatında döker
-    public String dumpQueues() {
-        return dumpAttackRec(rootAttackNode);
-    }
-
-    private String dumpAttackRec(AttackNode an) {
-        if (an == null) return "";
-        String res = "";
-        res += dumpAttackRec(an.leftAttackNode);
-        res += dumpHealthRec(an.healthTree.rootHealthNode, an.attackKey);
-        res += dumpAttackRec(an.rightAttackNode);
-        return res;
-    }
-
-    private String dumpHealthRec(HealthNode hn, int attackKey) {
-        if (hn == null) return "";
-        String res = "";
-        res += dumpHealthRec(hn.leftHealthNode, attackKey);
-
-        // tek satır: "attack , health : [name1,name2,...]\n"
-        String line = attackKey + " , " + hn.healthKey + " : [";
-        boolean first = true;
-        MyFIFOList.Node currentNode = hn.cardList.getHeadNode();
-        while (currentNode != null) {
-            Card c = currentNode.card; // Kartı node'dan al
-
-            if (!first) line += ",";
-            line += c.cardName;     // Senin kodunla aynı
-            first = false;
-
-            currentNode = currentNode.next; // Bir sonraki node'a geç
-        }
-        line += "]\n";
-        res += line;
-
-        res += dumpHealthRec(hn.rightHealthNode, attackKey);
-        return res;
-    }
-
 }

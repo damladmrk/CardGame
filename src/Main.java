@@ -50,18 +50,30 @@
  * @author CMPE250 Student (replace with your name)
  */
 
-// Main.java
-
 import java.io.*;
 import java.util.Scanner;
-// 'ArrayList' ve 'Math' importları artık 'Game' veya 'Card' gibi
-// ilgili sınıflarda olmalı, burada gereksiz.
-// import java.util.ArrayList;
-// import java.math.*;
 
+/**
+ * The main class of the Nightpass game simulation.
+ *
+ * This class acts as a command interpreter, reading game commands
+ * from an input file and writing all results to an output file.
+ *
+ * Supported commands:
+ *     draw_card ;name; ;attack; ;health;
+ *     battle ;attack; ;health; ;heal;
+ *     find_winning
+ *     deck_count
+ *     discard_pile_count
+ *     steal_card ;attack; ;health;
+ * Each command’s result is written as a line to the output file.
+ *
+ * Usage:
+ *     java Main input.txt output.txt
+ */
 public class Main {
     public static void main(String[] args) {
-        // Argümanları kontrol et
+        // --- Validate arguments ---
         if (args.length != 2) {
             System.out.println("Usage: java Main <input_file> <output_file>");
             return;
@@ -70,8 +82,6 @@ public class Main {
         String inFile = args[0];
         String outFile = args[1];
 
-        // Okuyucu ve Yazıcıyı try-with-resources ile açmak daha güvenlidir,
-        // ama orijinal iskelete sadık kalıyoruz.
         Scanner reader = null;
         FileWriter writer = null;
 
@@ -79,70 +89,65 @@ public class Main {
             reader = new Scanner(new File(inFile));
             writer = new FileWriter(outFile);
 
-            // ==========================================================
-            // DEĞİŞİKLİK: Oyunun bir örneğini (instance) oluştur
-            // ==========================================================
             Game nightpassGame = new Game();
-            // ==========================================================
 
+            // --- Process commands line by line ---
             while (reader.hasNext()) {
                 String line = reader.nextLine();
-                if (line.trim().isEmpty()) continue; // Güvenlik için boş satırları atla
+                if (line.trim().isEmpty()) continue; // skip blank lines
 
                 Scanner scanner = new Scanner(line);
                 String command = scanner.next();
-                String out = ""; // Game sınıfından dönecek çıktı
-
+                String out = "";
                 switch (command) {
+                    // Format: draw_card <name> <attack> <health>
                     case "draw_card": {
                         String name = scanner.next();
                         int att = scanner.nextInt();
                         int hp = scanner.nextInt();
-                        // Mantığı 'Game' nesnesine devret
                         out = nightpassGame.drawCard(name, att, hp);
                         break;
                     }
                     case "battle": {
+                        // Format: battle <attack> <health> <heal>
                         int att = scanner.nextInt();
                         int hp = scanner.nextInt();
                         int heal = scanner.nextInt();
-                        // Mantığı 'Game' nesnesine devret
                         out = nightpassGame.battle(att, hp, heal);
                         break;
                     }
+
                     case "find_winning": {
-                        // Mantığı 'Game' nesnesine devret
+                        // Outputs the current winner
                         out = nightpassGame.findWinning();
                         break;
                     }
                     case "deck_count": {
-                        // Mantığı 'Game' nesnesine devret
+                        // Prints the current number of active cards in the deck
                         out = nightpassGame.getDeckCount();
                         break;
                     }
+
                     case "discard_pile_count": {
-                        // Mantığı 'Game' nesnesine devret
+                        // Prints the number of cards currently in the discard pile
                         out = nightpassGame.getDiscardPileCount();
                         break;
                     }
+
                     case "steal_card": {
+                        // Format: steal_card <attack> <health>
                         int att = scanner.nextInt();
                         int hp = scanner.nextInt();
-                        // Mantığı 'Game' nesnesine devret
                         out = nightpassGame.stealCard(att, hp);
                         break;
                     }
                     default: {
-                        // Geçersiz komut
                         out = "Invalid command: " + command;
-                        break; // Programı durdurmak yerine sadece satırı loglayabiliriz
+                        break;
                     }
                 }
 
                 scanner.close();
-
-                // Çıktıyı yaz ve YENİ SATIR EKLE
-                // Bu, Game sınıfındaki metotların '\n' eklemesine gerek kalmamasını sağlar.
                 writer.write(out);
                 writer.write("\n");
 
@@ -152,7 +157,7 @@ public class Main {
             System.out.println("Error processing commands: " + e.getMessage());
             e.printStackTrace();
         } finally {
-            // Kaynakları güvenli bir şekilde kapat
+            // --- Ensure file resources are properly closed ---
             try {
                 if (writer != null) {
                     writer.close();
@@ -165,7 +170,5 @@ public class Main {
                 e2.printStackTrace();
             }
         }
-
-        // System.out.println("end"); // Test runner'ı bozabilir, kaldırıldı.
     }
 }

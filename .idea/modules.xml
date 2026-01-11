@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/cmpe250_project1_materials.iml" filepath="$PROJECT_DIR$/cmpe250_project1_materials.iml" />
+      <module fileurl="file://$PROJECT_DIR$/CardGame.iml" filepath="$PROJECT_DIR$/CardGame.iml" />
     </modules>
   </component>
 </project>

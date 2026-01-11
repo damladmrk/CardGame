@@ -1,28 +1,44 @@
+/**
+ * Represents a node in the Attack Tree.
+ * Each AttackNode holds an attack key and a corresponding HealthTree
+ * that stores all cards sharing this attack value.
+ *
+ * The node also tracks AVL-related information such as height
+ * and the maximum health value among its subtree.
+ */
+
 public class AttackNode {
     public int attackKey;
-    public AttackNode leftAttackNode, rightAttackNode;
-    public HealthTree healthTree;
+    public AttackNode leftNode;
+    public AttackNode rightNode;
+    public HealthTree healthTree; // A HealthTree containing cards with the same attack value.
     public int height;
     public int maxHealth;
 
+    // ---------- Constructor -----------
     public AttackNode(int attackKey) {
         this.attackKey = attackKey;
-        this.leftAttackNode = null;
-        this.rightAttackNode = null;
+        this.leftNode = null;
+        this.rightNode = null;
         this.healthTree = new HealthTree();
         this.height = 1;
-
-
-        //her attacknode girişinde o nodedaki health agacının max canlı kartını bulmak için yapıyoruz. bu değeri max healthte saklıyoruz.
-        recalculateMaxHealth();
+        findMaxHealth(); // Initializes its HealthTree and calculates the maximum health.
     }
-    public void recalculateMaxHealth() {
-        int leftMax = (leftAttackNode != null) ? leftAttackNode.maxHealth : 0;
-        int rightMax = (rightAttackNode != null) ? rightAttackNode.maxHealth : 0;
+
+    /**
+     * Recalculates the maximum health value for this node.
+     * Considers the max health from the left subtree, right subtree,
+     * and its own HealthTree.
+     */
+    public void findMaxHealth() {
+        int leftMax = (leftNode != null) ? leftNode.maxHealth : 0;
+        int rightMax = (rightNode != null) ? rightNode.maxHealth : 0;
         int selfMax = (healthTree != null) ? healthTree.getMaxHealth() : 0;
 
         this.maxHealth = Math.max(selfMax, Math.max(leftMax, rightMax));
     }
+
+    // ---------- Getters and Setters -----------
 
     public int getAttackKey() {
         return attackKey;
@@ -32,20 +48,20 @@ public class AttackNode {
         this.attackKey = attackKey;
     }
 
-    public AttackNode getLeftAttackNode() {
-        return leftAttackNode;
+    public AttackNode getLeftNode() {
+        return leftNode;
     }
 
-    public void setLeftAttackNode(AttackNode leftAttackNode) {
-        this.leftAttackNode = leftAttackNode;
+    public void setLeftNode(AttackNode leftNode) {
+        this.leftNode = leftNode;
     }
 
-    public AttackNode getRightAttackNode() {
-        return rightAttackNode;
+    public AttackNode getRightNode() {
+        return rightNode;
     }
 
-    public void setRightAttackNode(AttackNode rightAttackNode) {
-        this.rightAttackNode = rightAttackNode;
+    public void setRightNode(AttackNode rightNode) {
+        this.rightNode = rightNode;
     }
 
     public HealthTree getHealthTree() {

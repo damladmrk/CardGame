@@ -1,16 +1,11 @@
-// MyFIFOList.java
-
 /**
- * Proje kısıtlamalarına uymak için (sadece ArrayList'e izin veriliyor)
- * sıfırdan yazılmış, Card nesneleri için FIFO (kuyruk) davranışı
- * sergileyen basit bir bağlı liste.
- * java.util.LinkedList yerine kullanılır.
- * Ekleme (add) ve çıkarma (pollFirst) O(1) karmaşıklığındadır.
+ * A custom FIFO queue implementation for Card objects.
+ * Each node stores a single Card reference and a pointer to the next node.
  */
 public class MyFIFOList {
-
     /**
-     * Bağlı listenin iç düğüm (node) yapısı.
+     * Inner class representing a single node in the linked structure.
+     * Each node holds a Card and a reference to the next node.
      */
     class Node {
         Card card;
@@ -22,50 +17,51 @@ public class MyFIFOList {
         }
     }
 
-    private Node head; // Listenin başı (çıkarılacak yer)
-    private Node tail; // Listenin sonu (eklenecek yer)
+    private Node head;
+    private Node tail;
     private int size;
 
+    // ------------- Constructor ------------------
     public MyFIFOList() {
         this.head = null;
         this.tail = null;
         this.size = 0;
     }
-
     /**
-     * Kuyruğun boş olup olmadığını kontrol eder.
-     * @return true - kuyruk boşsa.
+     * Checks whether the list is empty.
+     * @return true if the list contains no elements
      */
     public boolean isEmpty() {
-        return this.size == 0; // veya head == null
+        return this.size == 0;
     }
 
+    /**
+     * Returns the head node of the list.
+     * @return the first {@link Node} in the list, or null if empty
+     */
     public Node getHeadNode() {
         return this.head;
     }
 
     /**
-     * Kuyruğun sonuna yeni bir kart ekler (FIFO).
-     * @param card Eklenecek kart.
+     * Adds a new card to the end of the queue (FIFO order).
+     * @param card the Card to be added
      */
     public void add(Card card) {
         Node newNode = new Node(card);
         if (isEmpty()) {
-            // Liste boşsa, head ve tail aynı node'u gösterir
             this.head = newNode;
             this.tail = newNode;
         } else {
-            // Liste doluysa, son elemanın (tail) next'ine ekle
             this.tail.next = newNode;
-            // Yeni tail'i güncelle
             this.tail = newNode;
         }
         this.size++;
     }
 
     /**
-     * Kuyruğun başındaki kartı (ilk ekleneni) kuyruktan çıkarmadan döndürür.
-     * @return Kuyruğun başındaki kart, boşsa null.
+     * Returns the first card in the queue without removing it.
+     * @return the card at the front of the queue, or null if empty
      */
     public Card peekFirst() {
         if (isEmpty()) {
@@ -75,21 +71,17 @@ public class MyFIFOList {
     }
 
     /**
-     * Kuyruğun başındaki kartı (ilk ekleneni) kuyruktan çıkarır ve döndürür.
-     * @return Çıkarılan kart, boşsa null.
+     * Removes and returns the first card from the queue.
+     * @return the removed card, or null if the queue is empty
      */
     public Card pollFirst() {
         if (isEmpty()) {
             return null;
         }
 
-        // Baştaki kartı al
         Card cardToReturn = this.head.card;
-
-        // Head'i bir sonrakine kaydır
         this.head = this.head.next;
 
-        // Eğer head null olduysa (kuyruk boşaldıysa), tail'i de null yap
         if (this.head == null) {
             this.tail = null;
         }
@@ -99,52 +91,29 @@ public class MyFIFOList {
     }
 
     /**
-     * Kuyruktaki eleman sayısını döndürür.
+     * Returns the number of cards currently stored in the queue.
+     * @return the current size of the queue
      */
     public int size() {
         return this.size;
     }
 
-    // --- Iterator Sorunu İçin ---
-    // Eğer 'iterator' gereken yerde basit bir 'foreach' döngüsü
-    // kullanmıyorsan, listeyi dolaşmak için bu metodu kullanabilirsin:
-
     /**
-     * Dışarıdan listenin başını almak için.
-     * (Iterator yerine manuel dolaşım için)
-     */
-    /*
-    public Node getHeadNode() {
-        return this.head;
-    }
-    */
-
-    // VEYA
-    // Eğer iterator'a sadece 'remove(Card card)' işlemi için 
-    // ihtiyacın varsa, buraya özel bir 'remove' metodu ekleyebiliriz:
-
-    /**
-     * Listeden belirli bir Card nesnesini (referans olarak) kaldırır.
-     * Bu, O(N) karmaşıklığındadır (N = bu listedeki kart sayısı).
-     * @return true - kart bulundu ve silindiyse.
+     * Removes a specific Card instance from the queue.
+     * @param card the card to be removed
+     * @return true if the card was found and removed, false otherwise
      */
     public boolean remove(Card card) {
         if (isEmpty()) return false;
-
-        // Durum 1: Head silinecekse
         if (this.head.card == card) {
-            pollFirst(); // pollFirst() head/tail ayarını yapar
+            pollFirst();
             return true;
         }
-
-        // Durum 2: Aradaki veya sondaki bir eleman silinecekse
         Node current = this.head;
         while (current.next != null) {
             if (current.next.card == card) {
                 Node nodeToRemove = current.next;
-                current.next = nodeToRemove.next; // Bağlantıyı atla
-
-                // Eğer silinen node tail ise, tail'i güncelle
+                current.next = nodeToRemove.next;
                 if (nodeToRemove == this.tail) {
                     this.tail = current;
                 }
@@ -154,7 +123,6 @@ public class MyFIFOList {
             }
             current = current.next;
         }
-
-        return false; // Bulunamadı
+        return false;
     }
 }
